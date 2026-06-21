@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>수업용 고대비 룰렛 (가독성 개선)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .wheel-container { position: relative; width: 300px; height: 300px; }
+        canvas { transition: transform 4s cubic-bezier(0.17, 0.67, 0.12, 0.99); }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen flex flex-col items-center p-4">
+
+    <h1 class="text-3xl font-bold text-slate-800 mb-6">학생 무작위 뽑기 (가독성 개선)</h1>
+
+    <div class="w-full max-w-md bg-white p-6 rounded-2xl shadow-lg">
+        <div class="mb-4">
+            <textarea id="namesInput" class="w-full p-3 border rounded-xl" rows="3" placeholder="학생 이름을 쉼표로 구분하여 입력하세요 (예: 김철수, 이영희, 박지성)">김철수, 이영희, 박지성, 최민수, 정은지, 강태오, 조현우</textarea>
+            <button onclick="updateWheel()" class="mt-2 w-full bg-slate-600 text-white py-2 rounded-xl hover:bg-slate-700 transition">룰렛 업데이트</button>
+        </div>
+
+        <div class="wheel-container mx-auto mt-8">
+            <canvas id="wheel" width="300" height="300"></canvas>
+            <div class="absolute top-0 left-1/2 -translate-x-1/2 text-red-600 text-2xl font-bold">▼</div>
+        </div>
+
+        <button id="spinBtn" onclick="spin()" class="mt-10 w-full bg-rose-600 text-white py-4 text-xl font-bold rounded-2xl shadow-md hover:bg-rose-700 transition">돌리기</button>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('wheel');
+        const ctx = canvas.getContext('2d');
+        const spinBtn = document.getElementById('spinBtn');
+        let names = [];
+        let startAngle = 0;
+        let isSpinning = false;
+
+        // 고대비 색상 배열 (테두리 없이도 구분되도록)
+        const segmentColors = [
+            '#e63946', // Vivid Red
+            '#457b9d', // Steel Blue
+            '#a8dadc', // Light Cyan (밝음)
+            '#f1faee', // Mint Cream (밝음)
+            '#1d3557', // Navy Blue
+            '#ffb703', // Vivid Yellow/Orange (중간)
+            '#fb8500', // Dark Orange
+            '#588157'  // Green
+        ];
+
+        function updateWheel() {
+            if (isSpinning) return;
+            names = document.getElementById('namesInput').value.split(',').map(n => n.trim()).filter(n => n);
+            drawWheel();
+        }
+
+        function drawWheel() {
+            const arc = Math.PI * 2 / names.length;
+            ctx.clearRect(0, 0, 300, 300);
+            
+            names.forEach((name, i) => {
+                const angle = startAngle + i * arc;
+                const bgColor = segmentColors[i % segmentColors.length];
+                
+                // 원판 조각 그리기 (검은색 테두리 'stroke()' 제거)
+                ctx.fillStyle = bgColor;
+                ctx.beginPath();
+                ctx.moveTo(150, 150);
+                ctx.arc(150, 150, 140, angle, angle + arc);
+                ctx.lineTo(150, 150);
+                ctx.fill();
+
+                // 텍스트 그리기 (색상 구분)
+                ctx.save();
+                
+                // 배경색에 맞춰 텍스트 색상 결정 (흰색 vs 어두운 파란색)
+                if (bgColor === '#f1faee' || bgColor === '#a8dadc' || bgColor === '#ffb703') {
+                    ctx.fillStyle = '#1e293b'; // 밝은 배경엔 어두운 색
+                } else {
+                    ctx.fillStyle = '#ffffff'; // 어두운 배경엔 흰색
+                }
+
+                ctx.translate(150 + Math.cos(angle + arc/2) * 80, 150 + Math.sin(angle + arc/2) * 80);
+                ctx.rotate(angle + arc/2 + Math.PI/2);
+                ctx.font = 'bold 16px sans-serif'; 
+                ctx.fillText(name, -ctx.measureText(name).width/2, 0);
+                ctx.restore();
+            });
+        }
+
+        function spin() {
+            if (isSpinning) return;
+            isSpinning = true;
+            spinBtn.disabled = true;
+            spinBtn.innerText = '돌아가는 중...';
+
+            const randomAngle = Math.floor(Math.random() * 360) + 1440; // 최소 4바퀴
+            canvas.style.transform = `rotate(${randomAngle}deg)`;
+
+            setTimeout(() => {
+                isSpinning = false;
+                spinBtn.disabled = false;
+                spinBtn.innerText = '돌리기';
+            }, 4000); 
+        }
+
+        updateWheel(); // 초기 룰렛 그리기
+    </script>
+</body>
+</html>
